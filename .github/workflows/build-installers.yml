@@ -75,14 +75,14 @@ jobs:
           if gh release view "$RELEASE_TAG" -R "$GH_REPO" >/dev/null 2>&1; then
             is_draft="$(gh release view "$RELEASE_TAG" -R "$GH_REPO" --json isDraft --jq .isDraft)"
             if [[ "$is_draft" != "true" ]]; then
-              echo "Refusing to mutate an already-published release; create a new release tag instead." >&2
-              exit 1
+              echo "Release $RELEASE_TAG is already published; platform jobs will attach assets to it." >&2
+            else
+              edit_args=("$RELEASE_TAG" --repo "$GH_REPO" --target "${{ github.sha }}" --draft --title "OpenBrowser $RELEASE_TAG" --notes-file "$notes_file")
+              if [[ "${{ inputs.prerelease }}" == "true" ]]; then
+                edit_args+=(--prerelease)
+              fi
+              gh release edit "${edit_args[@]}"
             fi
-            edit_args=("$RELEASE_TAG" --repo "$GH_REPO" --target "${{ github.sha }}" --draft --title "OpenBrowser $RELEASE_TAG" --notes-file "$notes_file")
-            if [[ "${{ inputs.prerelease }}" == "true" ]]; then
-              edit_args+=(--prerelease)
-            fi
-            gh release edit "${edit_args[@]}"
           else
             args=("$RELEASE_TAG" --repo "$GH_REPO" --target "${{ github.sha }}" --draft --title "OpenBrowser $RELEASE_TAG" --notes-file "$notes_file")
             if [[ "${{ inputs.prerelease }}" == "true" ]]; then
