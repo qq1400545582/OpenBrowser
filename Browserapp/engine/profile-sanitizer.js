@@ -205,8 +205,10 @@ function sanitizeProfile(value) {
     },
     advanced: {
       saveCookies: advancedValue.saveCookies !== false,
-      // 默认开启保存密码：未显式设置时允许 Chromium 密码管理器提示保存（显式 false 仍然关闭）
+      // 默认开启保存密码；savePasswords=false 仅在用户显式勾选过"不保存"（passwordOptOut）时生效，
+      // 存量环境的旧默认 false 由引擎启动迁移（migratePasswordDefaults）翻正
       savePasswords: advancedValue.savePasswords === undefined ? true : Boolean(advancedValue.savePasswords),
+      passwordOptOut: Boolean(advancedValue.passwordOptOut),
       saveBookmarks: advancedValue.saveBookmarks !== false,
       saveLocalStorage: advancedValue.saveLocalStorage !== false,
       saveIndexedDB: advancedValue.saveIndexedDB !== false,

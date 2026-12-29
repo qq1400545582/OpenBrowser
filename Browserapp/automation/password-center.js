@@ -14,6 +14,7 @@
  */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const fsp = require('fs/promises');
 const { DatabaseSync } = require('node:sqlite');
@@ -67,9 +68,28 @@ async function scanProfileLoginData(profile, rootPath) {
   }
   if (!stat.isFile()) return result;
 
+  // 环境运行中 Chromium 会独占锁定 Login Data（SQLITE_BUSY）。
+  // 解决：把 Login Data + -wal + -shm 复制到临时目录后只读打开副本，随时可读、零写入。
+  let snapshotDir = null;
+  try {
+    snapshotDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ob-password-center-'));
+    for (const suffix of ['', '-wal', '-shm']) {
+      const src = loginDataPath + suffix;
+      if (fs.existsSync(src)) {
+        await fsp.copyFile(src, path.join(snapshotDir, 'Login Data' + suffix)).catch(() => {});
+      }
+    }
+  } catch (error) {
+    await fsp.rm(snapshotDir, { recursive: true, force: true }).catch(() => {});
+    snapshotDir = null;
+    result.error = String(error?.message || error);
+    return result;
+  }
+
+  const snapshotPath = path.join(snapshotDir, 'Login Data');
   let db = null;
   try {
-    db = new DatabaseSync(loginDataPath, { readOnly: true });
+    db = new DatabaseSync(snapshotPath, { readOnly: true });
     const table = db
       .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='logins'")
       .get();
@@ -104,6 +124,7 @@ async function scanProfileLoginData(profile, rootPath) {
     try {
       db?.close();
     } catch (_) {}
+    if (snapshotDir) await fsp.rm(snapshotDir, { recursive: true, force: true }).catch(() => {});
   }
   return result;
 }

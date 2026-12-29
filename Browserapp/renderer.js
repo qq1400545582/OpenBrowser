@@ -2433,6 +2433,8 @@ function editorDraft(strict = true) {
     advanced: {
       saveCookies: $('#editor-save-cookies')?.checked !== false,
       savePasswords: Boolean($('#editor-save-passwords')?.checked),
+      // 用户显式关闭"保存密码"时打标记，防止启动迁移把设置翻回 true
+      passwordOptOut: !($('#editor-save-passwords')?.checked),
       saveBookmarks: $('#editor-save-bookmarks')?.checked !== false,
       saveLocalStorage: $('#editor-save-local-storage')?.checked !== false,
       saveIndexedDB: $('#editor-save-indexeddb')?.checked !== false,
@@ -6002,6 +6004,18 @@ document.getElementById('editor-cookie-export')?.addEventListener('click', () =>
 });
 document.getElementById('editor-cookie-import-file')?.addEventListener('click', () => {
   document.getElementById('editor-cookie-file')?.click();
+});
+// 一键提取 Cookie：从运行中的环境实时读取全部 Cookie 填入文本框（不落盘、不上传）
+document.getElementById('editor-cookie-extract')?.addEventListener('click', async () => {
+  const textarea = document.getElementById('editor-cookies');
+  if (!editingProfileId) { toast(tx('请先保存环境后再提取')); return; }
+  try {
+    const cookies = await window.ops.extractProfileCookies(editingProfileId);
+    if (!Array.isArray(cookies)) throw new Error(tx('提取失败：环境未运行'));
+    if (!cookies.length) { toast(tx('环境内暂无 Cookie，请先在环境里访问网站')); return; }
+    if (textarea) textarea.value = JSON.stringify(cookies, null, 2);
+    toast(tx(`已提取 ${cookies.length} 条 Cookie`));
+  } catch (error) { toast(tx('提取失败：') + error.message); }
 });
 document.getElementById('editor-cookie-file')?.addEventListener('change', async (event) => {
   const file = event.target.files?.[0];

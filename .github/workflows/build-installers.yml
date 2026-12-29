@@ -11,7 +11,7 @@ on:
       release_tag:
         description: 'Release tag to create, for example v1.0.32'
         required: true
-        default: 'v1.0.32'
+        default: 'v1.0.33'
       prerelease:
         description: 'Mark the GitHub Release as a prerelease'
         required: false
@@ -38,13 +38,17 @@ env:
   OPENBROWSER_PACKAGE_VARIANT: with-kernel
   OPENBROWSER_BUNDLE_KERNEL: 'true'
   RELEASE_NOTES: |
-    ## OpenBrowser **v1.0.32**
+    ## OpenBrowser **v1.0.33**
 
     ### 中文
-    - 修复移动设备指纹的屏幕/DPR交付，并统一系统、UA 与 Client Hints。
+    - 密码中心：默认开启保存账号密码提示（存量环境自动迁移），跨环境统一查看已保存账号记录
+- 编辑环境新增「提取 Cookie」一键从运行环境导出全部 Cookie
+- 修复环境运行时密码数据库锁定导致密码中心无法读取的问题
 
     ### English
-    - Fix mobile screen/DPR delivery and align OS, UA and Client Hints.
+    - Password Center: save-password prompt enabled by default (legacy environments auto-migrated); unified saved-login view across environments
+- Profile editor: new "Extract Cookie" action exports live cookies from a running environment
+- Fix password database lock preventing the Password Center from reading while an environment runs
 
 jobs:
   ensure-release:

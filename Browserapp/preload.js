@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('ops', Object.freeze({
   kernelStatus: () => ipcRenderer.invoke('kernel:status'),
   passwordCenterScan: () => ipcRenderer.invoke('password-center:scan'),
   passwordCenterOpenManager: (profileId) => ipcRenderer.invoke('password-center:open-manager', profileId),
+  extractProfileCookies: (profileId) => ipcRenderer.invoke('profile:extract-cookies', profileId),
   kernelDownload: (force) => ipcRenderer.invoke('kernel:download', force),
   kernelCheckUpdate: () => ipcRenderer.invoke('kernel:check-update'),
   kernelSetCustom: (path) => ipcRenderer.invoke('kernel:set-custom', path),

@@ -1212,6 +1212,7 @@ class BrowserEngine {
       await this.persist();
     }
     if (migrateKernelPolicy || recoveredState) await this.persist();
+    await this.migratePasswordDefaults();
     if (!this.usingSqlite) {
       this._updateJsonRawHashSync();
     }
@@ -3629,6 +3630,51 @@ class BrowserEngine {
       pid: item.pid,
     }));
     return auditIsolation(running);
+  }
+
+  /**
+   * 一次性迁移：把存量环境的旧默认 savePasswords=false 翻为 true（开启保存密码提示）。
+   * 用户显式关闭过（passwordOptOut=true）的环境不受影响。
+   */
+  async migratePasswordDefaults() {
+    let changed = false;
+    for (const [id, profile] of this.profiles) {
+      const adv = profile.advanced || {};
+      if (adv.savePasswords === false && !adv.passwordOptOut) {
+        const next = this.sanitizeProfile({
+          ...profile,
+          advanced: { ...adv, savePasswords: true },
+        });
+        this.profiles.set(id, next);
+        changed = true;
+      }
+    }
+    if (changed) await this.persist();
+    return changed;
+  }
+
+  /**
+   * 密码中心：从运行中的环境导出全部 Cookie（Storage.getCookies，浏览器级）。
+   * 返回标准 JSON 数组，可直接写入编辑器的 Cookie 会话数据文本框。
+   */
+  async extractLiveCookies(profileId) {
+    const id = assertProfileId(profileId);
+    const item = this.running.get(id);
+    if (!item?.port) throw new Error('环境未运行，请先启动该环境');
+    const browserWs = await cdp.browserSocket(item.port);
+    const result = await cdp.call(browserWs, 'Storage.getCookies', {}, 15000);
+    const cookies = Array.isArray(result?.cookies) ? result.cookies : [];
+    return cookies.map((c) => ({
+      domain: c.domain,
+      name: c.name,
+      value: c.value,
+      path: c.path || '/',
+      expires: c.expires && c.expires > 0 ? c.expires : -1,
+      httpOnly: Boolean(c.httpOnly),
+      secure: Boolean(c.secure),
+      session: Boolean(c.session),
+      sameSite: c.sameSite || 'Lax',
+    }));
   }
 
   /** 密码中心：在运行中的环境内打开该环境自己的密码管理页（chrome://password-manager）。 */

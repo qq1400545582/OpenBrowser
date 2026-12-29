@@ -2625,6 +2625,9 @@ app.whenReady().then(async () => {
   registerTrustedIpc('password-center:open-manager', async (_event, profileId) => {
     return engine.openPasswordManager(assertProfileId(profileId));
   });
+  registerTrustedIpc('profile:extract-cookies', async (_event, profileId) => {
+    return engine.extractLiveCookies(assertProfileId(profileId));
+  });
 
   // Every IPC handler is registered above; only now may a window exist and second-instance/tray create one.
   startupWindowReady = true;
