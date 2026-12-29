@@ -205,7 +205,8 @@ function sanitizeProfile(value) {
     },
     advanced: {
       saveCookies: advancedValue.saveCookies !== false,
-      savePasswords: Boolean(advancedValue.savePasswords),
+      // 默认开启保存密码：未显式设置时允许 Chromium 密码管理器提示保存（显式 false 仍然关闭）
+      savePasswords: advancedValue.savePasswords === undefined ? true : Boolean(advancedValue.savePasswords),
       saveBookmarks: advancedValue.saveBookmarks !== false,
       saveLocalStorage: advancedValue.saveLocalStorage !== false,
       saveIndexedDB: advancedValue.saveIndexedDB !== false,

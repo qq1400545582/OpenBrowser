@@ -2616,6 +2616,15 @@ app.whenReady().then(async () => {
   registerTrustedIpc('cookie-robot:status', async (_event, profileId) => {
     return engine.getCookieRobotStatus(assertProfileId(profileId));
   });
+  registerTrustedIpc('password-center:scan', async () => {
+    const { scanPasswordCenter } = require('./automation/password-center');
+    const profiles = [...(engine.profiles instanceof Map ? engine.profiles.values() : [])]
+      .map((p) => ({ id: p?.id, name: p?.name, number: p?.number }));
+    return scanPasswordCenter(profiles, (id) => engine.profileRoot(id));
+  });
+  registerTrustedIpc('password-center:open-manager', async (_event, profileId) => {
+    return engine.openPasswordManager(assertProfileId(profileId));
+  });
 
   // Every IPC handler is registered above; only now may a window exist and second-instance/tray create one.
   startupWindowReady = true;

@@ -28,6 +28,7 @@
         <button class="nav active" data-view="profiles"><i data-lucide="layers-3"></i><span data-i18n="nav.profiles">环境管理</span></button>
         <button class="nav" data-view="groups"><i data-lucide="folder-kanban"></i><span data-i18n="nav.groups">分组管理</span></button>
         <button class="nav" data-view="proxies"><i data-lucide="network"></i><span data-i18n="nav.proxies">代理管理</span></button>
+        <button class="nav" data-view="passwords"><i data-lucide="key-round"></i><span data-i18n="nav.passwords">密码中心</span></button>
         <button class="nav" data-view="extensions"><i data-lucide="blocks"></i><span data-i18n="nav.extensions">应用中心</span></button>
         <div class="nav-label" data-i18n="nav.automation">自动化</div>
         <button class="nav" data-view="sync"><i data-lucide="panels-top-left"></i><span data-i18n="nav.sync">窗口同步</span></button>
@@ -134,6 +135,25 @@
             </table>
             <div class="empty" id="group-empty" hidden data-i18n="groups.empty">暂无分组，点击「新建分组」开始</div>
           </div>
+        </section>
+
+        <section class="view" id="view-passwords">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <button class="outline" type="button" id="passwords-refresh"><i data-lucide="refresh-cw"></i><span data-i18n="passwords.refresh">刷新</span></button>
+              <span class="profile-total"><span data-i18n="passwords.count">保存记录总数：</span><strong id="passwords-total">0</strong></span>
+            </div>
+          </div>
+          <div class="table-card">
+            <table>
+              <thead>
+                <tr><th style="width:80px" data-i18n="passwords.col.num">环境编号</th><th style="width:160px" data-i18n="passwords.col.env">环境</th><th data-i18n="passwords.col.site">网站</th><th data-i18n="passwords.col.user">用户名</th><th data-i18n="passwords.col.saved">保存时间</th><th data-i18n="passwords.col.actions">查看密码</th></tr>
+              </thead>
+              <tbody id="passwords-table"></tbody>
+            </table>
+            <div class="empty" id="passwords-empty" hidden data-i18n="passwords.empty">暂无保存记录。在环境偏好设置中勾选「已保存密码」后，浏览器内登录网站时会自动提示保存。</div>
+          </div>
+          <div class="empty" id="passwords-note" data-i18n="passwords.note">密码明文仅保存在对应环境内部（每环境独立加密）。如需查看、编辑或删除密码，请点击对应行的「打开密码管理」进入该环境的密码管理页。</div>
         </section>
 
         <section class="view" id="view-profile-editor">
@@ -555,7 +575,7 @@
                   <strong>本地保存的数据</strong>
                   <div class="check-grid">
                     <label><input id="editor-save-cookies" type="checkbox" checked>Cookie</label>
-                    <label><input id="editor-save-passwords" type="checkbox">已保存密码</label>
+                    <label><input id="editor-save-passwords" type="checkbox" checked>已保存密码</label>
                     <label><input id="editor-save-bookmarks" type="checkbox" checked>书签</label>
                     <label><input id="editor-save-local-storage" type="checkbox" checked>Local storage</label>
                     <label><input id="editor-save-indexeddb" type="checkbox" checked>IndexedDB</label>

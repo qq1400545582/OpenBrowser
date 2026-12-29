@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('ops', Object.freeze({
   setUiChrome: (payload) => ipcRenderer.invoke('system:set-ui-chrome', payload),
   setCloseAction: (mode) => ipcRenderer.invoke('system:set-close-action', mode),
   kernelStatus: () => ipcRenderer.invoke('kernel:status'),
+  passwordCenterScan: () => ipcRenderer.invoke('password-center:scan'),
+  passwordCenterOpenManager: (profileId) => ipcRenderer.invoke('password-center:open-manager', profileId),
   kernelDownload: (force) => ipcRenderer.invoke('kernel:download', force),
   kernelCheckUpdate: () => ipcRenderer.invoke('kernel:check-update'),
   kernelSetCustom: (path) => ipcRenderer.invoke('kernel:set-custom', path),

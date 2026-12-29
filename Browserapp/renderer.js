@@ -3011,12 +3011,91 @@ document.getElementById('editor-os')?.addEventListener('change', () => refreshUa
 
 function profileEngine(id) { return engineProfiles.find((item) => item.id === id) || { running: false, assignedExtensions: [] }; }
 
+// ── 密码中心（跨环境统一管理已保存账号记录） ─────────────────────────────
+let passwordCenterLoading = false;
+
+async function refreshPasswordCenter() {
+  if (passwordCenterLoading) return;
+  if (typeof window.ops?.passwordCenterScan !== 'function') return;
+  passwordCenterLoading = true;
+  const tbody = document.getElementById('passwords-table');
+  if (tbody) tbody.replaceChildren(element('tr', '', element('td', '', '...')));
+  try {
+    const data = await window.ops.passwordCenterScan();
+    renderPasswordCenter(data);
+    loadedViews.add('passwords');
+  } catch (error) {
+    toast(String(error?.message || error), { tone: 'error' });
+  } finally {
+    passwordCenterLoading = false;
+  }
+}
+
+function renderPasswordCenter(data) {
+  const tbody = document.getElementById('passwords-table');
+  const emptyEl = document.getElementById('passwords-empty');
+  const totalEl = document.getElementById('passwords-total');
+  if (!tbody) return;
+  const rows = [];
+  const environments = Array.isArray(data?.environments) ? data.environments : [];
+  let total = Number(data?.totalLogins) || 0;
+  if (totalEl) totalEl.textContent = String(total);
+  for (const env of environments) {
+    const label = env.number != null ? `#${env.number} ${env.name || ''}` : (env.name || env.id);
+    if (env.locked) {
+      const tr = element('tr');
+      const td = element('td', '', t('passwords.locked'));
+      td.colSpan = 6;
+      tr.append(element('td', '', label), td);
+      rows.push(tr);
+      continue;
+    }
+    if (!env.available || !env.logins.length) {
+      const tr = element('tr');
+      const td = element('td', 'muted', t('passwords.none'));
+      td.colSpan = 6;
+      tr.append(element('td', '', label), td);
+      rows.push(tr);
+      continue;
+    }
+    for (const login of env.logins) {
+      const tr = element('tr');
+      tr.append(
+        element('td', '', env.number != null ? `#${env.number}` : ''),
+        element('td', '', label),
+        element('td', '', login.host || login.origin),
+        element('td', '', login.username || '—'),
+        element('td', '', login.savedAt ? login.savedAt.slice(0, 19).replace('T', ' ') : '—'),
+      );
+      const actionTd = element('td');
+      const btn = element('button', 'outline', t('passwords.openManager'));
+      btn.type = 'button';
+      btn.addEventListener('click', async () => {
+        try {
+          const result = await window.ops.passwordCenterOpenManager(env.id);
+          if (!result?.success) throw new Error(t('passwords.notRunning'));
+        } catch (error) {
+          toast(String(error?.message || error), { tone: 'error' });
+        }
+      });
+      actionTd.append(btn);
+      tr.append(actionTd);
+      rows.push(tr);
+    }
+  }
+  tbody.replaceChildren(...rows);
+  if (emptyEl) emptyEl.hidden = rows.length > 0;
+}
+
+document.getElementById('passwords-refresh')?.addEventListener('click', () => refreshPasswordCenter());
+
 function viewMetaFor(view) {
   const map = {
     profiles: ['view.profiles', 'view.profiles.sub'],
     'profile-editor': ['view.profile-editor', 'view.profile-editor.sub'],
     groups: ['view.groups', 'view.groups.sub'],
     proxies: ['view.proxies', 'view.proxies.sub'],
+    passwords: ['view.passwords', 'view.passwords.sub'],
     extensions: ['view.extensions', 'view.extensions.sub'],
     sync: ['view.sync', 'view.sync.sub'],
     rpa: ['view.rpa', 'view.rpa.sub'],
@@ -3128,6 +3207,7 @@ function switchView(view) {
     }
   }
   if (view === 'logs' && logsDirty) renderLogs();
+  if (view === 'passwords' && !loadedViews.has('passwords')) refreshPasswordCenter();
   if (view === 'extensions') {
     if (!loadedViews.has('extensions')) {
       refreshExtensions();

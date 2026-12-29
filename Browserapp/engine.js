@@ -3631,6 +3631,22 @@ class BrowserEngine {
     return auditIsolation(running);
   }
 
+  /** 密码中心：在运行中的环境内打开该环境自己的密码管理页（chrome://password-manager）。 */
+  async openPasswordManager(profileId) {
+    const id = assertProfileId(profileId);
+    const item = this.running.get(id);
+    if (!item?.port) throw new Error('环境未运行，请先启动该环境');
+    const tabs = await cdp.tabs(item.port).catch(() => []);
+    const existing = tabs.find((tab) => String(tab.url || '').startsWith('chrome://password-manager'));
+    if (existing?.id) {
+      await cdp.activateTab(item.port, existing.id).catch(() => {});
+      return { success: true, alreadyOpen: true };
+    }
+    const tab = await cdp.newTab(item.port, 'chrome://password-manager/');
+    if (tab?.id) await cdp.activateTab(item.port, tab.id).catch(() => {});
+    return { success: true, alreadyOpen: false };
+  }
+
   async suppressStartupExtensionPages(connection, installed, durationMs = 7000) {
     const popupPaths = new Map();
     for (const extension of installed || []) {
