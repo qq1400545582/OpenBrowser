@@ -104,6 +104,8 @@ async function main() {
 
     const downloadManager = new BrowserKernelManager(path.join(root, 'download-user-data'));
     let requestedRelease = null;
+    // Windows ensureIntegrated prefers CfT; disable it so the stubbed Stable downloader is exercised on every platform.
+    downloadManager.fetchChromeForTestingRelease = async () => { throw new Error('stub: CfT disabled'); };
     downloadManager.fetchChromeStableRelease = async () => ({
       version: 'stable',
       url: 'https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb',
