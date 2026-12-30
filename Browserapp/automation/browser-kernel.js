@@ -1516,6 +1516,15 @@ class BrowserKernelManager {
       }
     }
 
+    // Windows: MSI(msiexec /a) 解压布局不稳定，优先使用 Chrome for Testing zip（解压路径确定），失败再回退
+    if (process.platform === 'win32' && !force) {
+      try {
+        const cftRelease = await this.fetchChromeForTestingRelease();
+        return await this.installChromeForTesting(cftRelease);
+      } catch (error) {
+        this.onProgress({ phase: 'meta', message: 'Chrome for Testing 下载失败，回退 Google Chrome Stable 正式包…', error: error.message });
+      }
+    }
     const release = await this.fetchChromeStableRelease();
     try {
       return await this.installChromeStable(release);

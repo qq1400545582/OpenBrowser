@@ -11,7 +11,7 @@ on:
       release_tag:
         description: 'Release tag to create, for example v1.0.32'
         required: true
-        default: 'v1.0.35'
+        default: 'v1.0.36'
       prerelease:
         description: 'Mark the GitHub Release as a prerelease'
         required: false
@@ -38,12 +38,13 @@ env:
   OPENBROWSER_PACKAGE_VARIANT: with-kernel
   OPENBROWSER_BUNDLE_KERNEL: 'true'
   RELEASE_NOTES: |
-    ## OpenBrowser **v1.0.35**
+    ## OpenBrowser **v1.0.36**
 
     ### 中文
     - 密码中心：默认开启保存账号密码提示（存量环境自动迁移），跨环境统一查看已保存账号记录
     - 环境管理新增「打开窗口」：运行中环境关闭窗口后一键重开，登录态/密码不丢失
     - 本地设置新增「常驻网页与登录种子」：全局常驻网址每个环境启动自动打开；登录种子 Cookie 启动自动注入，新建环境直接保持目标网站登录
+    - Windows 轻量版内核下载改用 Chrome for Testing（zip），修复首启报「解压后未找到 Chrome Stable 可执行文件」
     - 环境编辑器「提取 Cookie」旁新增「存为登录种子」；新增 Windows 轻量版安装包（不含内核，首次启动自动下载）
     - 「提取 Cookie」提取后自动导出 JSON 文件
     - 编辑环境新增「提取 Cookie」一键从运行环境导出全部 Cookie
@@ -54,6 +55,7 @@ env:
     - Profile editor: new "Extract Cookie" action exports live cookies from a running environment
     - Profile list: new "Open window" action re-opens a closed window of a running environment without losing the session
     - New "Pinned pages & login seeds" (Settings): global URLs auto-opened by every environment on launch, and shared login cookies injected at startup so new environments keep the target site logged in
+    - Windows lite package: first-run kernel download now prefers Chrome for Testing (zip) over the Chrome Stable MSI, whose administrative-extract layout was unreliable
     - Profile editor: new "存为登录种子" button stores extracted cookies as global login seeds
     - New lite Windows installer (without bundled kernel, first-run auto-download)
     - Fix password database lock preventing the Password Center from reading while an environment runs
