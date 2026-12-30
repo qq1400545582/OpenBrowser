@@ -2628,6 +2628,9 @@ app.whenReady().then(async () => {
   registerTrustedIpc('profile:extract-cookies', async (_event, profileId) => {
     return engine.extractLiveCookies(assertProfileId(profileId));
   });
+  registerTrustedIpc('profile:reopen-window', async (_event, profileId) => {
+    return engine.reopenProfileWindow(assertProfileId(profileId));
+  });
 
   // Every IPC handler is registered above; only now may a window exist and second-instance/tray create one.
   startupWindowReady = true;

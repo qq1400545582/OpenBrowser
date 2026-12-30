@@ -3677,6 +3677,21 @@ class BrowserEngine {
     }));
   }
 
+  /**
+   * 环境运行中但浏览器窗口已关闭时，重新打开一个窗口（不重启环境进程，
+   * Cookie/登录态/密码管理器数据全部保留，避免重新登录）。
+   */
+  async reopenProfileWindow(profileId) {
+    const id = assertProfileId(profileId);
+    const item = this.running.get(id);
+    if (!item?.port) throw new Error('环境未运行，请先启动该环境');
+    const browserWs = await cdp.browserSocket(item.port);
+    const startUrls = String(item.profile?.advanced?.startUrls || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    const url = startUrls[0] || 'about:blank';
+    const created = await cdp.call(browserWs, 'Target.createTarget', { url, newWindow: true }, 15000);
+    return { success: true, targetId: created?.targetId || null, url };
+  }
+
   /** 密码中心：在运行中的环境内打开该环境自己的密码管理页（chrome://password-manager）。 */
   async openPasswordManager(profileId) {
     const id = assertProfileId(profileId);

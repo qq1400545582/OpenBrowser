@@ -11,7 +11,7 @@ on:
       release_tag:
         description: 'Release tag to create, for example v1.0.32'
         required: true
-        default: 'v1.0.33'
+        default: 'v1.0.34'
       prerelease:
         description: 'Mark the GitHub Release as a prerelease'
         required: false
@@ -38,16 +38,19 @@ env:
   OPENBROWSER_PACKAGE_VARIANT: with-kernel
   OPENBROWSER_BUNDLE_KERNEL: 'true'
   RELEASE_NOTES: |
-    ## OpenBrowser **v1.0.33**
+    ## OpenBrowser **v1.0.34**
 
     ### 中文
     - 密码中心：默认开启保存账号密码提示（存量环境自动迁移），跨环境统一查看已保存账号记录
+- 环境管理新增「打开窗口」：运行中环境关闭窗口后一键重开，登录态/密码不丢失
+- 「提取 Cookie」提取后自动导出 JSON 文件
     - 编辑环境新增「提取 Cookie」一键从运行环境导出全部 Cookie
     - 修复环境运行时密码数据库锁定导致密码中心无法读取的问题
 
     ### English
     - Password Center: save-password prompt enabled by default (legacy environments auto-migrated); unified saved-login view across environments
     - Profile editor: new "Extract Cookie" action exports live cookies from a running environment
+- Profile list: new "Open window" action re-opens a closed window of a running environment without losing the session
     - Fix password database lock preventing the Password Center from reading while an environment runs
 
 jobs:

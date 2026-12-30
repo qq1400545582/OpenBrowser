@@ -3089,6 +3089,17 @@ function renderPasswordCenter(data) {
   if (emptyEl) emptyEl.hidden = rows.length > 0;
 }
 
+async function reopenProfileWindow(profileId) {
+  if (typeof window.ops?.reopenProfileWindow !== 'function') return;
+  try {
+    const result = await window.ops.reopenProfileWindow(profileId);
+    if (!result?.success) throw new Error(t('action.reopenWindowFailed') || '打开失败');
+    toast(t('action.reopenWindowOk') || '已打开环境窗口');
+  } catch (error) {
+    toast(String(error?.message || error), { tone: 'error' });
+  }
+}
+
 document.getElementById('passwords-refresh')?.addEventListener('click', () => refreshPasswordCenter());
 
 function viewMetaFor(view) {
@@ -4083,6 +4094,13 @@ function buildProfileRow(profile) {
       toggle.setAttribute('aria-disabled', 'true');
     }
     const sync = iconActionButton('panels-top-left', t('profiles.syncSelect'), 'mini blue'); sync.dataset.action = 'select-sync'; sync.dataset.id = profile.id; sync.disabled = !info.running || starting; if (sync.disabled) sync.setAttribute('aria-disabled', 'true');
+    // 运行中环境：窗口可能已被用户关闭，提供"打开窗口"一键重开（不重启进程、保留登录态）
+    if (info.running && !starting) {
+      const reopen = iconActionButton('app-window', t('action.reopenWindow') || '打开窗口', 'mini open');
+      reopen.dataset.action = 'reopen';
+      reopen.dataset.id = profile.id;
+      actions.append(reopen);
+    }
     const robot = iconActionButton('bot', t('action.cookieRobot') || '养号预热', 'mini robot'); robot.dataset.action = 'cookie-robot'; robot.dataset.id = profile.id;
     const edit = iconActionButton('pencil', t('action.edit'), 'mini edit'); edit.dataset.action = 'edit'; edit.dataset.id = profile.id;
     const clone = iconActionButton('copy', t('action.clone') || '克隆', 'mini clone'); clone.dataset.action = 'clone'; clone.dataset.id = profile.id;
@@ -5436,6 +5454,7 @@ document.addEventListener('click', async (event) => {
   const action = event.target.closest('[data-action]');
   if (action?.dataset.action === 'start') startProfile(action.dataset.id);
   if (action?.dataset.action === 'stop') stopProfile(action.dataset.id);
+  if (action?.dataset.action === 'reopen') reopenProfileWindow(action.dataset.id);
   if (action?.dataset.action === 'edit') openProfileEditor(action.dataset.id);
   if (action?.dataset.action === 'clone') cloneProfile(action.dataset.id);
   if (action?.dataset.action === 'restore') restoreProfile(action.dataset.id);
@@ -6014,7 +6033,16 @@ document.getElementById('editor-cookie-extract')?.addEventListener('click', asyn
     if (!Array.isArray(cookies)) throw new Error(tx('提取失败：环境未运行'));
     if (!cookies.length) { toast(tx('环境内暂无 Cookie，请先在环境里访问网站')); return; }
     if (textarea) textarea.value = JSON.stringify(cookies, null, 2);
-    toast(tx(`已提取 ${cookies.length} 条 Cookie`));
+    // 提取后同时自动导出为 JSON 文件，方便备份/迁移
+    try {
+      const blob = new Blob([JSON.stringify(cookies, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `cookies-${editingProfileId || 'profile'}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (_) {}
+    toast(tx(`已提取 ${cookies.length} 条 Cookie 并导出文件`));
   } catch (error) { toast(tx('提取失败：') + error.message); }
 });
 document.getElementById('editor-cookie-file')?.addEventListener('change', async (event) => {
