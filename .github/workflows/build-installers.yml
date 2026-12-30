@@ -207,6 +207,72 @@ jobs:
           printf '%s\n' "$RELEASE_NOTES" > "$notes_file"
           bash scripts/publish-release.sh "$RELEASE_TAG" "$notes_file"             dist/OpenBrowser-Windows-x86_64-with-kernel-setup.exe
 
+  windows-x86_64-lite:
+    name: Windows x86_64 (lite, no bundled kernel)
+    needs: ensure-release
+    if: ${{ inputs.target_platform == 'all' || inputs.target_platform == 'windows-x86_64' }}
+    runs-on: windows-2022
+    concurrency:
+      group: openbrowser-installers-${{ inputs.release_tag }}-windows-x86_64-lite
+      cancel-in-progress: true
+    defaults:
+      run:
+        working-directory: Browserapp
+        shell: bash
+    env:
+      OPENBROWSER_PACKAGE_ARCH: x86_64
+      OPENBROWSER_PACKAGE_VARIANT: without-kernel
+      OPENBROWSER_BUNDLE_KERNEL: 'false'
+    steps:
+      - name: Enable Windows long paths for git
+        working-directory: ${{ github.workspace }}
+        shell: pwsh
+        run: |
+          git config --global core.longpaths true
+          try {
+            New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force | Out-Null
+          } catch {
+            Write-Host "LongPathsEnabled registry write skipped: $_"
+          }
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - name: Drop kernel seeds (lite variant must not ship them)
+        run: rm -rf kernels/windows-x64 kernels/macos-x64 kernels/macos-arm64 kernels/openbrowser kernels/chrome-stable || true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Browserapp/package-lock.json
+      - run: npm ci --include=dev
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build native Rust core
+        run: |
+          set -euo pipefail
+          cargo build --manifest-path ../Cargo.toml --release --locked
+          npm run build:rustcore
+          npm run selftest:rustrelease
+      - name: Install NSIS
+        shell: pwsh
+        run: choco install nsis --no-progress --yes
+      - run: npm run package:portable
+      - name: Verify package
+        run: |
+          set -euo pipefail
+          STEM="OpenBrowser-Windows-x86_64-without-kernel"
+          APP="dist/${STEM}/runtime/resources/app"
+          CORE="dist/${STEM}/runtime/resources/rust-core/openbrowser-core.exe"
+          test ! -e "$APP/kernels/windows-x64"
+          test -f "$CORE"
+          node -e 'const fs=require("node:fs"),cp=require("node:child_process"),assert=require("node:assert/strict");const [core,app]=process.argv.slice(1);const pkg=JSON.parse(fs.readFileSync(app+"/package.json","utf8"));const v=JSON.parse(cp.execFileSync(core,["version"],{encoding:"utf8",timeout:5000}));assert.equal(pkg.version,require("./package.json").version);assert.equal(v.version,pkg.version);console.log("Packaged app/core version:",v.version)' "$CORE" "$APP"
+          test -f "dist/${STEM}-setup.exe"
+      - name: Upload to release
+        run: |
+          set -euo pipefail
+          notes_file="$RUNNER_TEMP/openbrowser-release-notes-lite.md"
+          printf '%s\n' "$RELEASE_NOTES" > "$notes_file"
+          bash scripts/publish-release.sh "$RELEASE_TAG" "$notes_file" dist/OpenBrowser-Windows-x86_64-without-kernel-setup.exe
+
   linux-x86_64:
     name: Ubuntu x86_64 (with Google Chrome Stable)
     needs: ensure-release
