@@ -542,6 +542,8 @@ function defaultLocalSettings() {
     cloud: cloudSync.defaultCloudConfig(),
     uiGroups: [],
     closeAction: 'ask',
+    pinnedUrls: [],
+    loginSeeds: [],
   };
 }
 
@@ -567,6 +569,8 @@ function cacheFromSavedSettings(saved) {
     cloud: { ...cloudSync.defaultCloudConfig(), ...(saved.cloud || {}) },
     uiGroups: Array.isArray(saved.uiGroups) ? saved.uiGroups : [],
     closeAction: normalizeCloseAction(saved.closeAction),
+    pinnedUrls: Array.isArray(saved.pinnedUrls) ? saved.pinnedUrls.map((s) => String(s).trim()).filter(Boolean).slice(0, 20) : [],
+    loginSeeds: Array.isArray(saved.loginSeeds) ? saved.loginSeeds.filter((c) => c && typeof c.name === 'string' && typeof c.value === 'string').slice(0, 5000) : [],
   };
 }
 
@@ -1888,6 +1892,11 @@ app.whenReady().then(async () => {
     getHostScaleFactor: pickDisplayScaleFactor,
   });
   liveSync = new LiveSyncController(engine, handleLiveSyncEvent);
+  // 全局常驻网址/登录种子：引擎每次启动环境时向 main 读取最新配置
+  engine.setPinnedConfig?.({
+    getPinnedUrls: () => localSettingsCache.pinnedUrls || [],
+    getLoginSeeds: () => localSettingsCache.loginSeeds || [],
+  });
   try {
     await engine.init(path.join(__dirname, 'bundled-extension'));
   } catch (error) {
@@ -1974,6 +1983,21 @@ app.whenReady().then(async () => {
   }));
   registerTrustedIpc('system:read-clipboard', () => {
     try { return clipboard.readText(); } catch (_) { return ''; }
+  });
+  registerTrustedIpc('system:pinned-get', () => ({
+    pinnedUrls: localSettingsCache.pinnedUrls || [],
+    loginSeeds: localSettingsCache.loginSeeds || [],
+  }));
+  registerTrustedIpc('system:pinned-set', async (_event, payload) => {
+    const p = payload && typeof payload === 'object' ? payload : {};
+    if (Array.isArray(p.pinnedUrls)) {
+      localSettingsCache.pinnedUrls = p.pinnedUrls.map((s) => String(s).trim()).filter(Boolean).slice(0, 20);
+    }
+    if (Array.isArray(p.loginSeeds)) {
+      localSettingsCache.loginSeeds = p.loginSeeds.filter((c) => c && typeof c.name === 'string' && typeof c.value === 'string').slice(0, 5000);
+    }
+    await saveLocalSettings(localSettingsCache);
+    return { success: true, pinnedUrls: localSettingsCache.pinnedUrls.length, loginSeeds: localSettingsCache.loginSeeds.length };
   });
   registerTrustedIpc('system:set-close-action', async (_event, mode) => {
     const value = normalizeCloseAction(mode);

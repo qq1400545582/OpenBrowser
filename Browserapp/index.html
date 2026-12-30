@@ -51,7 +51,7 @@
         </a>
         <span class="app-version-wrap" id="app-version-wrap" role="status" title="正在检查版本…">
           <span class="version-traffic-light" id="version-traffic-light" data-state="checking" aria-hidden="true"></span>
-          <span class="app-version" id="app-version">v1.0.34</span>
+          <span class="app-version" id="app-version">v1.0.35</span>
         </span>
       </div>
     </aside>
@@ -240,6 +240,7 @@
                     <button class="outline" type="button" id="editor-cookie-import-file">从文件导入 Cookie</button>
                     <button class="outline" type="button" id="editor-clear-cache-cookie">清除缓存及 Cookie</button>
                     <button class="outline" type="button" id="editor-cookie-extract">提取 Cookie</button>
+                    <button class="outline" type="button" id="editor-cookie-seed">存为登录种子</button>
                   </div>
                   <input id="editor-cookie-file" type="file" accept=".json,.txt" hidden>
                 </div>
@@ -1034,6 +1035,23 @@
     <select id="ui-locale-select" aria-label="UI language"></select>
   </div>
   <p class="network-mode-hint" id="ui-locale-current" style="margin-top:8px"></p>
+</article>
+<article class="storage-settings-card" id="pinned-card">
+  <div class="storage-settings-head">
+    <div>
+      <h3>常驻网页与登录种子</h3>
+      <p>常驻网址：每个环境（含新建环境）启动时自动打开，每行一个。登录种子：全局共享的登录 Cookie，环境启动时自动注入，让新建环境打开常驻网页时直接保持登录状态。</p>
+    </div>
+  </div>
+  <div class="settings-row" style="margin-top:10px;flex-direction:column;align-items:stretch;gap:8px">
+    <textarea id="system-pinned-urls" rows="3" placeholder="https://magapi.cc.cd/&#10;（每行一个网址）" aria-label="常驻网址"></textarea>
+    <textarea id="system-pinned-seeds" rows="4" placeholder='登录种子 Cookie（JSON 数组，可用环境编辑器「存为登录种子」生成）' aria-label="登录种子"></textarea>
+    <div style="display:flex;gap:8px">
+      <button id="system-pinned-save" type="button">保存常驻设置</button>
+      <button id="system-pinned-clear-seeds" class="outline" type="button">清空登录种子</button>
+    </div>
+    <p class="network-mode-hint" id="system-pinned-status"></p>
+  </div>
 </article>
 <article class="local-status-card" id="local-status-card">
   <div class="local-status-row">

@@ -6045,6 +6045,54 @@ document.getElementById('editor-cookie-extract')?.addEventListener('click', asyn
     toast(tx(`已提取 ${cookies.length} 条 Cookie 并导出文件`));
   } catch (error) { toast(tx('提取失败：') + error.message); }
 });
+document.getElementById('editor-cookie-seed')?.addEventListener('click', async () => {
+  const textarea = document.getElementById('editor-cookies');
+  const raw = (textarea?.value || '').trim();
+  if (!raw) { toast(tx('请先「提取 Cookie」或粘贴 Cookie JSON')); return; }
+  try {
+    const cookies = JSON.parse(raw);
+    if (!Array.isArray(cookies) || !cookies.length) throw new Error(tx('Cookie 必须是非空 JSON 数组'));
+    const result = await window.ops.pinnedSet({ loginSeeds: cookies });
+    if (!result?.success) throw new Error(tx('保存失败'));
+    toast(tx(`已保存为登录种子（${result.loginSeeds} 条），所有环境启动时自动注入`));
+  } catch (error) { toast(tx('保存登录种子失败：') + error.message); }
+});
+
+async function refreshPinnedCard() {
+  try {
+    const data = await window.ops.pinnedGet();
+    const urls = document.getElementById('system-pinned-urls');
+    const seeds = document.getElementById('system-pinned-seeds');
+    if (urls) urls.value = (data?.pinnedUrls || []).join('\n');
+    if (seeds) seeds.value = (data?.loginSeeds || []).length ? JSON.stringify(data.loginSeeds, null, 2) : '';
+    const status = document.getElementById('system-pinned-status');
+    if (status) status.textContent = tx(`当前：常驻网址 ${(data?.pinnedUrls || []).length} 个 · 登录种子 ${(data?.loginSeeds || []).length} 条`);
+  } catch (_) {}
+}
+document.getElementById('system-pinned-save')?.addEventListener('click', async () => {
+  try {
+    const urls = ($('#system-pinned-urls')?.value || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    let loginSeeds;
+    const raw = ($('#system-pinned-seeds')?.value || '').trim();
+    if (raw) {
+      loginSeeds = JSON.parse(raw);
+      if (!Array.isArray(loginSeeds)) throw new Error(tx('登录种子必须是 JSON 数组'));
+    } else {
+      loginSeeds = [];
+    }
+    const result = await window.ops.pinnedSet({ pinnedUrls: urls, loginSeeds });
+    if (!result?.success) throw new Error(tx('保存失败'));
+    toast(tx('常驻设置已保存，环境下次启动生效'));
+    refreshPinnedCard();
+  } catch (error) { toast(tx('保存常驻设置失败：') + error.message); }
+});
+document.getElementById('system-pinned-clear-seeds')?.addEventListener('click', async () => {
+  await window.ops.pinnedSet({ loginSeeds: [] });
+  toast(tx('登录种子已清空'));
+  refreshPinnedCard();
+});
+refreshPinnedCard();
+
 document.getElementById('editor-cookie-file')?.addEventListener('change', async (event) => {
   const file = event.target.files?.[0];
   event.target.value = '';

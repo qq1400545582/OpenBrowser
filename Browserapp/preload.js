@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('ops', Object.freeze({
   openGithub: () => ipcRenderer.invoke('app:open-github'),
   setUiChrome: (payload) => ipcRenderer.invoke('system:set-ui-chrome', payload),
   setCloseAction: (mode) => ipcRenderer.invoke('system:set-close-action', mode),
+  pinnedGet: () => ipcRenderer.invoke('system:pinned-get'),
+  pinnedSet: (payload) => ipcRenderer.invoke('system:pinned-set', payload),
   kernelStatus: () => ipcRenderer.invoke('kernel:status'),
   passwordCenterScan: () => ipcRenderer.invoke('password-center:scan'),
   passwordCenterOpenManager: (profileId) => ipcRenderer.invoke('password-center:open-manager', profileId),

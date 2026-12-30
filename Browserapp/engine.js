@@ -982,6 +982,10 @@ class BrowserEngine {
     // high-DPI (125%/150%/200%) displays. Supplied by main.js; optional so tests and
     // non-Windows hosts keep the previous default of 1.
     this.getHostScaleFactor = typeof options.getHostScaleFactor === 'function' ? options.getHostScaleFactor : null;
+    // 全局「常驻网址 + 登录种子」提供者（main.js 注入，读取 local settings）。
+    // 常驻网址：每个环境启动时自动打开；登录种子：环境启动时注入的共享 Cookie。
+    this.getPinnedUrls = null;
+    this.getLoginSeeds = null;
     this.profiles = new Map();
     this.running = new Map();
     // Per-profile lifecycle barriers. A browser must finish stopping (including
@@ -2871,8 +2875,22 @@ class BrowserEngine {
     await Promise.all(jobs);
   }
 
+  /** 注入全局「常驻网址 + 登录种子」读取器（main.js 调用）。 */
+  setPinnedConfig(provider = {}) {
+    this.getPinnedUrls = typeof provider.getPinnedUrls === 'function' ? provider.getPinnedUrls : null;
+    this.getLoginSeeds = typeof provider.getLoginSeeds === 'function' ? provider.getLoginSeeds : null;
+  }
+
   resolveStartupUrls(profile) {
     const urls = [];
+    // 常驻网址（全局设置）：每个环境启动时自动打开，优先于环境自身配置
+    const pinned = typeof this.getPinnedUrls === 'function' ? this.getPinnedUrls() : [];
+    if (Array.isArray(pinned)) {
+      for (const raw of pinned) {
+        const line = String(raw || '').trim();
+        if (line && !urls.includes(line)) urls.push(line);
+      }
+    }
     // blank page: no platform URL
     if (String(profile.platform?.type || '') !== 'blank') {
       const rootStartUrl = String(profile.startUrl || '').trim();
@@ -5666,6 +5684,13 @@ class BrowserEngine {
       });
       await this.cleanupStartupResources(startupResources);
       throw new Error(formatBrowserStartupError(error, child, diagnostic));
+    }
+    // 登录种子（全局共享 Cookie）：先注入种子，再用环境自身 Cookie 覆盖同名项，
+    // 让每个新建环境打开常驻网页时直接保持登录状态
+    const seeds = typeof this.getLoginSeeds === 'function' ? this.getLoginSeeds() : [];
+    if (Array.isArray(seeds) && seeds.length) {
+      try { await this.importProfileCookies(connection, JSON.stringify(seeds)); }
+      catch (error) { this.emit({ type: 'sync-error', action: 'import-seeds', id: profile.id, message: '登录种子注入失败：' + error.message }); }
     }
     if (profile.cookies && profile.advanced.saveCookies) { try { await this.importProfileCookies(connection, profile.cookies); } catch (error) { this.emit({ type: 'sync-error', action: 'import-cookies', id: profile.id, message: 'Cookie 导入失败：' + error.message }); } }
     let reconciled;
